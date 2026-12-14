@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020B09" />
+    <title>AES-CTR Nonce Reuse Attack — Interactive Simulation | CryptEx</title>
+    <link rel="icon" type="image/svg+xml" href="./cryptex-icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./aes-ctr-nonce-reuse.css" />
+  </head>
+  <body class="ctrnr-body">
+    <div class="ctrnr-bg-grid" aria-hidden="true"></div>
+    <div class="ctrnr-bg-glow" aria-hidden="true"></div>
+
+    <div class="ctrnr-app" id="ctrnrAppRoot">
+      <!-- Top Bar -->
+      <header class="ctrnr-topbar">
+        <div class="ctrnr-brand">
+          <div class="ctrnr-brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+          </div>
+          <div>
+            <div class="ctrnr-brand-title">Crypt<span>Ex</span> // Security Lab</div>
+            <div class="ctrnr-brand-sub">Real Browser Web Crypto API • 12-Byte Nonce + 32-Bit BE Counter</div>
+          </div>
+        </div>
+
+        <div class="ctrnr-topbar-actions">
+          <span class="ctrnr-env-badge" id="ctrnrCryptoStatus" role="status">
+            <span class="ctrnr-dot"></span>
+            Checking Web Crypto...
+          </span>
+          <a href="./" class="ctrnr-link-btn" title="Return to CryptEx Home">
+            ← Back to CryptEx
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Required Section -->
+      <main class="ctrnr-main">
+        <section
+          class="ctrnr-section"
+          id="ctrnrSimulationSection"
+          aria-labelledby="ctrnrMainHeading"
+        >
+          <!-- Hero / Title -->
+          <div class="ctrnr-hero">
+            <div class="ctrnr-pill-badge">
+              <span class="ctrnr-pill-dot" aria-hidden="true"></span>
+              CRYPTOGRAPHIC VULNERABILITY LAB • MANY-TIME PAD
+            </div>
+            <h1 id="ctrnrMainHeading" class="ctrnr-main-heading">
+              AES-CTR NONCE REUSE ATTACK — INTERACTIVE SIMULATION
+            </h1>
+            <p class="ctrnr-lead">
+              Step-by-step interactive cryptanalysis demonstrating why reusing an AES key and 12-byte nonce
+              in Counter (CTR) mode collapses stream-cipher confidentiality and enables plaintext recovery
+              via <code>C1 XOR C2 = P1 XOR P2</code>.
+            </p>
+          </div>
+
+          <!-- Secure Context Warning (hidden when Web Crypto is available) -->
+          <div class="ctrnr-alert ctrnr-alert-danger ctrnr-hidden" id="ctrnrContextError" role="alert">
+            <strong>Web Crypto API Unavailable:</strong>
+            <span id="ctrnrContextErrorText">
+              This simulation requires a secure context (HTTPS or localhost) to run <code>window.crypto.subtle</code> AES-CTR operations.
+            </span>
+          </div>
+
+          <!-- Persistent Simulation Control Deck & Progress -->
+          <div class="ctrnr-deck" aria-label="Simulation playback controls">
+            <div class="ctrnr-deck-top">
+              <div class="ctrnr-stage-meta">
+                <span class="ctrnr-stage-counter" id="ctrnrStageCounter">STAGE 1 OF 7</span>
+                <h2 class="ctrnr-stage-active-name" id="ctrnrStageActiveName">Plaintext Input</h2>
+              </div>
+
+              <div class="ctrnr-controls" role="group" aria-label="Playback and step controls">
+                <button type="button" class="ctrnr-btn ctrnr-btn-secondary" id="ctrnrBtnPrev" title="Previous Stage">
+                  ◀ Previous Step
+                </button>
+                <button type="button" class="ctrnr-btn ctrnr-btn-primary" id="ctrnrBtnPlay" title="Auto-play Simulation">
+                  ▶ Play
+                </button>
+                <button type="button" class="ctrnr-btn ctrnr-btn-warning" id="ctrnrBtnPause" title="Pause Auto-play" disabled>
+                  ⏸ Pause
+                </button>
+                <button type="button" class="ctrnr-btn ctrnr-btn-secondary" id="ctrnrBtnNext" title="Next Stage">
+                  Next Step ▶
+                </button>
+                <button type="button" class="ctrnr-btn ctrnr-btn-ghost" id="ctrnrBtnRestart" title="Restart Simulation from Stage 1">
+                  ↺ Restart
+                </button>
+              </div>
+            </div>
+
+            <!-- Progress Bar + Clickable Stage Stepper -->
+            <div class="ctrnr-progress-track" aria-hidden="true">
+              <div class="ctrnr-progress-fill" id="ctrnrProgressFill" style="width: 14.2857%;"></div>
+            </div>
+
+            <nav class="ctrnr-stepper" aria-label="Simulation stages">
+              <button type="button" class="ctrnr-step-pill is-active" data-stage="1">
+                <span class="ctrnr-step-num">1</span>
+                <span class="ctrnr-step-label">Plaintext</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="2">
+                <span class="ctrnr-step-num">2</span>
+                <span class="ctrnr-step-label">Setup</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="3">
+                <span class="ctrnr-step-num">3</span>
+                <span class="ctrnr-step-label">Encrypt</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="4">
+                <span class="ctrnr-step-num">4</span>
+                <span class="ctrnr-step-label">Intercept</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="5">
+                <span class="ctrnr-step-num">5</span>
+                <span class="ctrnr-step-label">XOR Math</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="6">
+                <span class="ctrnr-step-num">6</span>
+                <span class="ctrnr-step-label">Recovery</span>
+              </button>
+              <button type="button" class="ctrnr-step-pill" data-stage="7">
+                <span class="ctrnr-step-num">7</span>
+                <span class="ctrnr-step-label">Security</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Animated Data Flow Architecture Bar -->
+          <div class="ctrnr-flow-panel" aria-label="Animated attack data flow diagram">
+            <div class="ctrnr-flow-header">
+              <span class="ctrnr-flow-title">LIVE CRYPTOGRAPHIC DATA FLOW</span>
+              <span class="ctrnr-flow-status" id="ctrnrFlowStatusText">Awaiting plaintext messages...</span>
+            </div>
+            <div class="ctrnr-flow-diagram">
+              <div class="ctrnr-flow-node" data-flow-stage="1">
+                <div class="ctrnr-flow-node-tag">INPUT</div>
+                <div class="ctrnr-flow-node-title">P1 &amp; P2</div>
+                <div class="ctrnr-flow-node-sub" id="ctrnrFlowLenSub">2 UTF-8 Messages</div>
+              </div>
+
+              <div class="ctrnr-flow-wire" data-flow-wire="1-2">
+                <span class="ctrnr-packet"></span>
+              </div>
+
+              <div class="ctrnr-flow-node" data-flow-stage="2">
+                <div class="ctrnr-flow-node-tag ctrnr-tag-warn">REUSED</div>
+                <div class="ctrnr-flow-node-title">Key + Nonce</div>
+                <div class="ctrnr-flow-node-sub">Same 12B Nonce</div>
+              </div>
+
+              <div class="ctrnr-flow-wire" data-flow-wire="2-3">
+                <span class="ctrnr-packet"></span>
+              </div>
+
+              <div class="ctrnr-flow-node" data-flow-stage="3">
+                <div class="ctrnr-flow-node-tag">AES-CTR</div>
+                <div class="ctrnr-flow-node-title">Shared KS</div>
+                <div class="ctrnr-flow-node-sub">C1, C2 Output</div>
+              </div>
+
+              <div class="ctrnr-flow-wire ctrnr-wire-danger" data-flow-wire="3-4">
+                <span class="ctrnr-packet ctrnr-packet-danger"></span>
+              </div>
+
+              <div class="ctrnr-flow-node ctrnr-node-danger" data-flow-stage="4">
+                <div class="ctrnr-flow-node-tag ctrnr-tag-danger">ATTACKER</div>
+                <div class="ctrnr-flow-node-title">Intercept</div>
+                <div class="ctrnr-flow-node-sub">No Key Needed</div>
+              </div>
+
+              <div class="ctrnr-flow-wire ctrnr-wire-danger" data-flow-wire="4-5">
+                <span class="ctrnr-packet ctrnr-packet-danger"></span>
+              </div>
+
+              <div class="ctrnr-flow-node ctrnr-node-warn" data-flow-stage="5">
+                <div class="ctrnr-flow-node-tag ctrnr-tag-warn">CRYPTANALYSIS</div>
+                <div class="ctrnr-flow-node-title">C1 ⊕ C2</div>
+                <div class="ctrnr-flow-node-sub">= P1 ⊕ P2</div>
+              </div>
+
+              <div class="ctrnr-flow-wire" data-flow-wire="5-6">
+                <span class="ctrnr-packet"></span>
+              </div>
+
+              <div class="ctrnr-flow-node ctrnr-node-success" data-flow-stage="6">
+                <div class="ctrnr-flow-node-tag">RECOVERY</div>
+                <div class="ctrnr-flow-node-title">⊕ Known P1</div>
+                <div class="ctrnr-flow-node-sub" id="ctrnrFlowRecoverSub">Reveals P2</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stage Viewport -->
+          <div class="ctrnr-stage-viewport">
+            <!-- ============================================================
+                 STAGE 1 — PLAINTEXT INPUT
+                 ============================================================ -->
+            <article class="ctrnr-stage-card is-visible" data-stage-panel="1" aria-labelledby="ctrnrStage1Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge">STAGE 1 — PLAINTEXT INPUT</span>
+                  <h3 id="ctrnrStage1Title" class="ctrnr-stage-title">Two Plaintext Messages Sent Under One Session</h3>
+                </div>
+                <div class="ctrnr-presets" role="group" aria-label="Sample message presets">
+                  <span class="ctrnr-presets-label">Presets:</span>
+                  <button type="button" class="ctrnr-chip" data-preset="bank">Bank Transfer</button>
+                  <button type="button" class="ctrnr-chip" data-preset="utf8">UTF-8 Multi-Byte</button>
+                  <button type="button" class="ctrnr-chip" data-preset="diffLen">Different Lengths</button>
+                </div>
+              </div>
+
+              <p class="ctrnr-stage-desc">
+                Enter two plaintext messages below. Both messages will be encoded as UTF-8 bytes and encrypted
+                using AES-CTR with the exact same secret key and 12-byte nonce.
+              </p>
+
+              <div class="ctrnr-grid-2">
+                <div class="ctrnr-input-box">
+                  <div class="ctrnr-label-row">
+                    <label for="ctrnrMsg1Input" class="ctrnr-label">
+                      <span class="ctrnr-badge-p1">P1</span> Message 1 (Plaintext 1)
+                    </label>
+                    <span class="ctrnr-byte-stat" id="ctrnrP1Stats">0 bytes • 0 blocks</span>
+                  </div>
+                  <textarea
+                    id="ctrnrMsg1Input"
+                    class="ctrnr-textarea"
+                    rows="3"
+                    spellcheck="false"
+                    placeholder="Enter Message 1..."
+                  >Transfer $1,000 to Alice immediately.</textarea>
+                  <div class="ctrnr-hex-preview-wrap">
+                    <span class="ctrnr-mini-label">UTF-8 Hex Preview:</span>
+                    <div class="ctrnr-mono-strip" id="ctrnrP1HexPreview"></div>
+                  </div>
+                </div>
+
+                <div class="ctrnr-input-box">
+                  <div class="ctrnr-label-row">
+                    <label for="ctrnrMsg2Input" class="ctrnr-label">
+                      <span class="ctrnr-badge-p2">P2</span> Message 2 (Plaintext 2)
+                    </label>
+                    <span class="ctrnr-byte-stat" id="ctrnrP2Stats">0 bytes • 0 blocks</span>
+                  </div>
+                  <textarea
+                    id="ctrnrMsg2Input"
+                    class="ctrnr-textarea"
+                    rows="3"
+                    spellcheck="false"
+                    placeholder="Enter Message 2..."
+                  >Launch code: OMEGA-7492-ALPHA at dawn!</textarea>
+                  <div class="ctrnr-hex-preview-wrap">
+                    <span class="ctrnr-mini-label">UTF-8 Hex Preview:</span>
+                    <div class="ctrnr-mono-strip" id="ctrnrP2HexPreview"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ctrnr-info-strip" id="ctrnrLengthNotice">
+                Both messages are ready for encryption. Notice how AES-CTR operates as a stream cipher with no padding.
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 2 — ENCRYPTION SETUP
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="2" aria-labelledby="ctrnrStage2Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge">STAGE 2 — ENCRYPTION SETUP</span>
+                  <h3 id="ctrnrStage2Title" class="ctrnr-stage-title">Shared Key &amp; Reused 12-Byte Nonce Configuration</h3>
+                </div>
+                <div class="ctrnr-setup-actions">
+                  <div class="ctrnr-segmented" role="group" aria-label="AES key size">
+                    <button type="button" class="ctrnr-seg-btn is-selected" data-keybits="128">AES-128</button>
+                    <button type="button" class="ctrnr-seg-btn" data-keybits="256">AES-256</button>
+                  </div>
+                  <button type="button" class="ctrnr-btn ctrnr-btn-secondary ctrnr-btn-sm" id="ctrnrBtnRegenParams">
+                    ↻ Regenerate Key &amp; Nonce
+                  </button>
+                </div>
+              </div>
+
+              <p class="ctrnr-stage-desc">
+                Matching <code>aes_ctr.py</code>, each 16-byte counter block is constructed as
+                <code>Nonce (12 bytes) || Counter (4-byte Big-Endian)</code> starting at counter <code>0</code>
+                (32-bit counter configuration). Here, the sender mistakenly reuses the exact same Key and Nonce for both messages.
+              </p>
+
+              <div class="ctrnr-params-grid">
+                <div class="ctrnr-param-card">
+                  <div class="ctrnr-param-label">SECRET AES KEY (<span id="ctrnrKeyBitsLabel">128-BIT / 16 BYTES</span>)</div>
+                  <div class="ctrnr-param-value ctrnr-mono-wrap" id="ctrnrKeyHex">—</div>
+                  <div class="ctrnr-param-foot">Generated via <code>crypto.getRandomValues()</code> &amp; imported into <code>SubtleCrypto</code></div>
+                </div>
+
+                <div class="ctrnr-param-card ctrnr-param-danger">
+                  <div class="ctrnr-param-label">12-BYTE NONCE (REUSED ACROSS BOTH MESSAGES!)</div>
+                  <div class="ctrnr-param-value ctrnr-mono-wrap ctrnr-text-danger" id="ctrnrNonceHex">—</div>
+                  <div class="ctrnr-param-foot">96-bit Nonce • Identical for P1 and P2</div>
+                </div>
+              </div>
+
+              <!-- Counter Block Structure Visualizer -->
+              <div class="ctrnr-counter-anatomy">
+                <div class="ctrnr-anatomy-title">Counter Block 0 Structure (16 Bytes = 128 Bits, Matching <code>aes_ctr.py</code>)</div>
+                <div class="ctrnr-anatomy-bar">
+                  <div class="ctrnr-anatomy-nonce">
+                    <span class="ctrnr-anatomy-part-label">12-Byte Nonce (Bytes 0..11)</span>
+                    <code id="ctrnrAnatomyNonce">—</code>
+                  </div>
+                  <div class="ctrnr-anatomy-ctr">
+                    <span class="ctrnr-anatomy-part-label">4-Byte BE Counter (Bytes 12..15)</span>
+                    <code>00000000</code>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Explicit Reuse Proof Comparison -->
+              <div class="ctrnr-reuse-compare">
+                <div class="ctrnr-reuse-box">
+                  <div class="ctrnr-reuse-title"><span class="ctrnr-badge-p1">Message 1</span> Encryption Parameters</div>
+                  <div class="ctrnr-reuse-row"><span>Key:</span> <code id="ctrnrSetupK1">—</code></div>
+                  <div class="ctrnr-reuse-row"><span>Nonce:</span> <code class="ctrnr-text-danger" id="ctrnrSetupN1">—</code></div>
+                  <div class="ctrnr-reuse-row"><span>Counter₀:</span> <code>0x00000000 (32-bit BE)</code></div>
+                </div>
+
+                <div class="ctrnr-reuse-equals" aria-label="Identical parameters warning">
+                  <span class="ctrnr-equals-badge">IDENTICAL<br/>(K, Nonce)</span>
+                </div>
+
+                <div class="ctrnr-reuse-box">
+                  <div class="ctrnr-reuse-title"><span class="ctrnr-badge-p2">Message 2</span> Encryption Parameters</div>
+                  <div class="ctrnr-reuse-row"><span>Key:</span> <code id="ctrnrSetupK2">—</code></div>
+                  <div class="ctrnr-reuse-row"><span>Nonce:</span> <code class="ctrnr-text-danger" id="ctrnrSetupN2">—</code></div>
+                  <div class="ctrnr-reuse-row"><span>Counter₀:</span> <code>0x00000000 (32-bit BE)</code></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 3 — AES-CTR ENCRYPTION
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="3" aria-labelledby="ctrnrStage3Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge">STAGE 3 — AES-CTR ENCRYPTION</span>
+                  <h3 id="ctrnrStage3Title" class="ctrnr-stage-title">Real Web Crypto AES-CTR &amp; Identical Keystream Generation</h3>
+                </div>
+                <span class="ctrnr-formula-chip">KSᵢ = AES_Encrypt(K, Nonce || i)</span>
+              </div>
+
+              <p class="ctrnr-stage-desc">
+                In AES-CTR, AES never encrypts the plaintext directly. Instead, AES encrypts each counter block
+                <code>Nonce || Counterᵢ</code> to generate a pseudorandom <strong>Keystream (KS)</strong>, then XORs
+                <code>C = P ⊕ KS</code>. Because <code>(K, Nonce)</code> is identical for both messages,
+                <strong>the exact same keystream is generated twice</strong>.
+              </p>
+
+              <!-- Visual Keystream Diagram -->
+              <div class="ctrnr-ks-diagram">
+                <div class="ctrnr-ks-source">
+                  <div class="ctrnr-ks-box">
+                    <span class="ctrnr-mini-label">Counter Blocks (i = 0, 1, ...)</span>
+                    <div class="ctrnr-mono-strip" id="ctrnrCounterBlocksList"></div>
+                  </div>
+                  <div class="ctrnr-ks-arrow" aria-hidden="true">──▶ AES-CTR(K) ──▶</div>
+                  <div class="ctrnr-ks-box ctrnr-ks-box-highlight">
+                    <span class="ctrnr-mini-label">Shared Keystream Bytes (KS)</span>
+                    <div class="ctrnr-mono-strip" id="ctrnrKeystreamHex"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ctrnr-grid-2">
+                <div class="ctrnr-cipher-card">
+                  <div class="ctrnr-label-row">
+                    <span class="ctrnr-label"><span class="ctrnr-badge-p1">C1 = P1 ⊕ KS</span> Ciphertext 1 (Hex)</span>
+                    <span class="ctrnr-byte-stat" id="ctrnrC1Len">0 bytes</span>
+                  </div>
+                  <div class="ctrnr-hex-block" id="ctrnrC1Hex"></div>
+                </div>
+
+                <div class="ctrnr-cipher-card">
+                  <div class="ctrnr-label-row">
+                    <span class="ctrnr-label"><span class="ctrnr-badge-p2">C2 = P2 ⊕ KS</span> Ciphertext 2 (Hex)</span>
+                    <span class="ctrnr-byte-stat" id="ctrnrC2Len">0 bytes</span>
+                  </div>
+                  <div class="ctrnr-hex-block" id="ctrnrC2Hex"></div>
+                </div>
+              </div>
+
+              <!-- Byte-aligned Keystream Reuse Strip -->
+              <div class="ctrnr-align-panel">
+                <div class="ctrnr-align-head">
+                  <span>Byte-by-Byte Keystream Alignment (First 24 Bytes Shown; Scrollable for Full Message)</span>
+                  <span class="ctrnr-align-note">Notice KS[i] is identical in both rows!</span>
+                </div>
+                <div class="ctrnr-byte-matrix" id="ctrnrEncryptMatrix"></div>
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 4 — ATTACKER INTERCEPTION
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="4" aria-labelledby="ctrnrStage4Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge ctrnr-badge-danger">STAGE 4 — ATTACKER INTERCEPTION</span>
+                  <h3 id="ctrnrStage4Title" class="ctrnr-stage-title">Passive Eavesdropper Captures Both Ciphertexts</h3>
+                </div>
+                <span class="ctrnr-attacker-pill">
+                  <span class="ctrnr-pulse-red"></span> INTERCEPTOR ACTIVE
+                </span>
+              </div>
+
+              <p class="ctrnr-stage-desc">
+                An attacker monitoring the network intercepts <strong>C1</strong> and <strong>C2</strong> in transit.
+                Crucially, <strong>the attacker does NOT need the secret AES key (K)</strong> — nor even the keystream — to exploit nonce reuse.
+              </p>
+
+              <!-- Visual Network Interception Animation -->
+              <div class="ctrnr-wiretap-stage">
+                <div class="ctrnr-party">
+                  <div class="ctrnr-party-icon">🔐</div>
+                  <div class="ctrnr-party-name">Sender</div>
+                  <div class="ctrnr-party-sub">Holds Secret Key K</div>
+                </div>
+
+                <div class="ctrnr-wiretap-channel">
+                  <div class="ctrnr-wiretap-line">
+                    <span class="ctrnr-wire-packet ctrnr-wire-p1">C1</span>
+                    <span class="ctrnr-wire-packet ctrnr-wire-p2">C2</span>
+                  </div>
+                  <div class="ctrnr-wiretap-hook" aria-hidden="true">▼ TAP</div>
+                  <div class="ctrnr-attacker-node">
+                    <div class="ctrnr-attacker-title">🕵️ Attacker (Eavesdropper)</div>
+                    <div class="ctrnr-attacker-knowledge">
+                      <span class="ctrnr-know-yes">✓ Captured C1 (<span id="ctrnrAttackerC1Bytes">0</span> B)</span>
+                      <span class="ctrnr-know-yes">✓ Captured C2 (<span id="ctrnrAttackerC2Bytes">0</span> B)</span>
+                      <span class="ctrnr-know-no">✗ Secret Key K: UNKNOWN</span>
+                      <span class="ctrnr-know-no">✗ Keystream KS: UNKNOWN</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ctrnr-party">
+                  <div class="ctrnr-party-icon">📡</div>
+                  <div class="ctrnr-party-name">Receiver</div>
+                  <div class="ctrnr-party-sub">Expects C1, C2</div>
+                </div>
+              </div>
+
+              <div class="ctrnr-grid-2">
+                <div class="ctrnr-intercept-box">
+                  <div class="ctrnr-mini-label ctrnr-text-danger">INTERCEPTED CIPHERTEXT C1 (HEX)</div>
+                  <div class="ctrnr-hex-block ctrnr-hex-danger" id="ctrnrInterceptC1"></div>
+                </div>
+                <div class="ctrnr-intercept-box">
+                  <div class="ctrnr-mini-label ctrnr-text-danger">INTERCEPTED CIPHERTEXT C2 (HEX)</div>
+                  <div class="ctrnr-hex-block ctrnr-hex-danger" id="ctrnrInterceptC2"></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 5 — XOR CRYPTANALYSIS
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="5" aria-labelledby="ctrnrStage5Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge ctrnr-badge-warn">STAGE 5 — XOR CRYPTANALYSIS</span>
+                  <h3 id="ctrnrStage5Title" class="ctrnr-stage-title">Keystream Cancellation via Ciphertext XOR</h3>
+                </div>
+                <span class="ctrnr-formula-chip ctrnr-formula-warn">C1 XOR C2 = P1 XOR P2</span>
+              </div>
+
+              <!-- Mathematical Proof Banner -->
+              <div class="ctrnr-math-proof">
+                <div class="ctrnr-proof-equation">
+                  C1 XOR C2 = P1 XOR P2
+                </div>
+                <div class="ctrnr-proof-steps">
+                  <span class="ctrnr-proof-step"><code>C1 = P1 ⊕ KS</code></span>
+                  <span class="ctrnr-proof-op">⊕</span>
+                  <span class="ctrnr-proof-step"><code>C2 = P2 ⊕ KS</code></span>
+                  <span class="ctrnr-proof-op">=</span>
+                  <span class="ctrnr-proof-step"><code>(P1 ⊕ P2) ⊕ <mark class="ctrnr-cancel-mark">KS ⊕ KS</mark></code></span>
+                  <span class="ctrnr-proof-op">=</span>
+                  <span class="ctrnr-proof-step ctrnr-proof-result"><code>P1 ⊕ P2</code></span>
+                </div>
+                <p class="ctrnr-proof-caption">
+                  Because any value XORed with itself equals zero (<code>KS ⊕ KS = 0x00</code>), the shared AES-CTR keystream
+                  completely cancels out over the overlapping <strong id="ctrnrOverlapCount">0</strong> bytes!
+                </p>
+              </div>
+
+              <div class="ctrnr-xor-summary">
+                <div class="ctrnr-xor-box">
+                  <div class="ctrnr-mini-label">COMPUTED C1 ⊕ C2 (HEX)</div>
+                  <div class="ctrnr-hex-block" id="ctrnrXorC1C2Hex"></div>
+                </div>
+                <div class="ctrnr-xor-box">
+                  <div class="ctrnr-mini-label">ACTUAL P1 ⊕ P2 VERIFICATION (HEX)</div>
+                  <div class="ctrnr-hex-block" id="ctrnrXorP1P2Hex"></div>
+                </div>
+              </div>
+
+              <div class="ctrnr-verify-badge" id="ctrnrXorMatchBadge">
+                ✓ Verified: C1[i] ⊕ C2[i] === P1[i] ⊕ P2[i] for all overlapping bytes
+              </div>
+
+              <div class="ctrnr-align-panel">
+                <div class="ctrnr-align-head">
+                  <span>Byte-Level XOR Cryptanalysis Breakdown</span>
+                  <span class="ctrnr-align-note" id="ctrnrXorLengthNote"></span>
+                </div>
+                <div class="ctrnr-byte-matrix" id="ctrnrXorMatrix"></div>
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 6 — PLAINTEXT RECOVERY
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="6" aria-labelledby="ctrnrStage6Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge">STAGE 6 — PLAINTEXT RECOVERY</span>
+                  <h3 id="ctrnrStage6Title" class="ctrnr-stage-title">Recovering Message 2 from Known Plaintext 1</h3>
+                </div>
+                <button type="button" class="ctrnr-btn ctrnr-btn-primary ctrnr-btn-sm" id="ctrnrBtnAnimateRecovery">
+                  ⚡ Replay Recovery Animation
+                </button>
+              </div>
+
+              <p class="ctrnr-stage-desc">
+                If the attacker knows or guesses any portion of Message 1 (a known header, greeting, JSON field, or full message
+                <code>Known P1</code>), XORing it with <code>C1 ⊕ C2</code> directly recovers the corresponding bytes of Message 2:
+                <code>Recovered P2[i] = (C1[i] ⊕ C2[i]) ⊕ Known P1[i]</code>.
+              </p>
+
+              <div class="ctrnr-recovery-controls">
+                <div class="ctrnr-label-row">
+                  <label for="ctrnrKnownP1Input" class="ctrnr-label">
+                    Attacker's Known Plaintext (Known P1 / Crib)
+                  </label>
+                  <div class="ctrnr-presets">
+                    <button type="button" class="ctrnr-chip" id="ctrnrPresetFullP1">Full Known P1</button>
+                    <button type="button" class="ctrnr-chip" id="ctrnrPresetPartialP1">Partial Prefix (14 B)</button>
+                    <button type="button" class="ctrnr-chip" id="ctrnrPresetWrongP1">Wrong Guess</button>
+                  </div>
+                </div>
+                <textarea
+                  id="ctrnrKnownP1Input"
+                  class="ctrnr-textarea"
+                  rows="2"
+                  spellcheck="false"
+                  placeholder="Enter known or guessed bytes of Message 1..."
+                ></textarea>
+              </div>
+
+              <!-- Recovered Output Banner -->
+              <div class="ctrnr-recovered-banner">
+                <div class="ctrnr-recovered-head">
+                  <span>RECOVERED MESSAGE 2 (UTF-8 RECONSTRUCTION)</span>
+                  <span class="ctrnr-recovery-stats" id="ctrnrRecoveryStats">0 / 0 bytes recovered</span>
+                </div>
+                <div class="ctrnr-recovered-text" id="ctrnrRecoveredTextOutput"></div>
+                <div class="ctrnr-legend">
+                  <span class="ctrnr-legend-item"><i class="ctrnr-swatch ctrnr-swatch-rec"></i> Recovered Byte</span>
+                  <span class="ctrnr-legend-item"><i class="ctrnr-swatch ctrnr-swatch-unk"></i> Unknown Byte (No Known P1 / Beyond Overlap)</span>
+                </div>
+              </div>
+
+              <!-- Byte-by-Byte Animated Recovery Strip -->
+              <div class="ctrnr-align-panel">
+                <div class="ctrnr-align-head">
+                  <span>Byte-by-Byte Recovery Strip: (C1 ⊕ C2) ⊕ Known P1 → Recovered P2</span>
+                  <span class="ctrnr-align-note" id="ctrnrRecoveryAnimStatus">Ready</span>
+                </div>
+                <div class="ctrnr-recovery-grid" id="ctrnrRecoveryGrid"></div>
+              </div>
+            </article>
+
+            <!-- ============================================================
+                 STAGE 7 — SECURITY EXPLANATION
+                 ============================================================ -->
+            <article class="ctrnr-stage-card" data-stage-panel="7" aria-labelledby="ctrnrStage7Title">
+              <div class="ctrnr-stage-head">
+                <div>
+                  <span class="ctrnr-stage-badge ctrnr-badge-danger">STAGE 7 — SECURITY EXPLANATION &amp; MITIGATION</span>
+                  <h3 id="ctrnrStage7Title" class="ctrnr-stage-title">Why Nonce Reuse Breaks AES-CTR &amp; How to Prevent It</h3>
+                </div>
+              </div>
+
+              <!-- Required Concise Security Warning -->
+              <div class="ctrnr-warning-callout" role="alert">
+                <div class="ctrnr-warning-icon" aria-hidden="true">⚠</div>
+                <div>
+                  <div class="ctrnr-warning-title">CRITICAL CRYPTOGRAPHIC WARNING</div>
+                  <p class="ctrnr-warning-text">
+                    Reusing a nonce with the same AES-CTR key causes the same keystream to be reused. This allows attackers to derive relationships between plaintext messages and potentially recover sensitive information.
+                  </p>
+                </div>
+              </div>
+
+              <div class="ctrnr-mitigations-grid">
+                <div class="ctrnr-mitigation-card">
+                  <div class="ctrnr-mitigation-num">01</div>
+                  <h4>Never Reuse a Nonce with the Same Key</h4>
+                  <p>
+                    The pair <code>(Key, Nonce)</code> must be strictly unique across every message encrypted during the key's lifetime.
+                    Even a single collision exposes <code>P1 ⊕ P2</code> and compromises both messages.
+                  </p>
+                </div>
+
+                <div class="ctrnr-mitigation-card">
+                  <div class="ctrnr-mitigation-num">02</div>
+                  <h4>Use a Unique Nonce for Every Encryption</h4>
+                  <p>
+                    Generate a fresh nonce per encryption using a deterministic monotonic counter (guaranteed never to repeat)
+                    or a 96-bit CSPRNG with strict key-rotation thresholds well below the 2<sup>48</sup> birthday bound.
+                  </p>
+                </div>
+
+                <div class="ctrnr-mitigation-card">
+                  <div class="ctrnr-mitigation-num">03</div>
+                  <h4>Use Authenticated Encryption (e.g., AES-GCM)</h4>
+                  <p>
+                    Prefer AEAD modes such as <strong>AES-GCM</strong> (CTR + GHASH authentication) to protect both confidentiality
+                    and integrity against bit-flipping attacks—while still enforcing unique nonces (or AES-GCM-SIV for nonce-misuse resistance).
+                  </p>
+                </div>
+              </div>
+
+              <div class="ctrnr-code-compare">
+                <div class="ctrnr-code-bad">
+                  <div class="ctrnr-mini-label ctrnr-text-danger">✗ VULNERABLE PATTERN (NONCE REUSE)</div>
+                  <pre><code>nonce = secrets.token_bytes(12)  # generated once!
+c1 = aes_ctr(msg1, key, nonce)   # KS = E(K, nonce || ctr)
+c2 = aes_ctr(msg2, key, nonce)   # SAME KS reused!</code></pre>
+                </div>
+                <div class="ctrnr-code-good">
+                  <div class="ctrnr-mini-label">✓ SECURE PATTERN (UNIQUE NONCE + AEAD)</div>
+                  <pre><code>nonce1 = secrets.token_bytes(12) # fresh per message
+nonce2 = secrets.token_bytes(12) # or monotonic counter
+# Better: AES-GCM / AES-GCM-SIV authenticated encryption</code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./aes-ctr-nonce-reuse.js" defer></script>
+  </body>
+</html>

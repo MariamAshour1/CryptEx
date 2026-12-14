@@ -4,9 +4,14 @@ import { BrowserRouter, HashRouter } from 'react-router-dom'
 import App from './App'
 import './styles/globals.css'
 
-// Support both HTTP web server and offline file:// desktop access
-const isFileProtocol = typeof window !== 'undefined' && window.location.protocol === 'file:'
-const Router = isFileProtocol ? HashRouter : BrowserRouter
+// Support HTTP root servers, GitHub Pages (/CryptEx/), and offline file:// access
+const useHashRouter =
+  typeof window !== 'undefined' &&
+  (window.location.protocol === 'file:' ||
+    window.location.hostname.endsWith('github.io') ||
+    window.location.pathname === '/CryptEx' ||
+    window.location.pathname.startsWith('/CryptEx/'))
+const Router = useHashRouter ? HashRouter : BrowserRouter
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

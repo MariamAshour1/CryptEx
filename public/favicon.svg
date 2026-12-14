@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="glow-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stopColor="#00FFC3" />
+      <stop offset="50%" stopColor="#00DDAA" />
+      <stop offset="100%" stopColor="#0A8065" />
+    </linearGradient>
+    <radialGradient id="center-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#00FFC3" stopOpacity="0.9" />
+      <stop offset="70%" stopColor="#00DDAA" stopOpacity="0.3" />
+      <stop offset="100%" stopColor="transparent" />
+    </radialGradient>
+  </defs>
+
+  <!-- Background container -->
+  <rect width="64" height="64" rx="16" fill="#020B09" />
+  <rect width="62" height="62" x="1" y="1" rx="15" stroke="#126B55" stroke-width="1.5" />
+
+  <!-- Outer Vault Hexagon -->
+  <polygon points="32,6 54,18.7 54,45.3 32,58 10,45.3 10,18.7" stroke="url(#glow-grad)" stroke-width="2.5" stroke-linejoin="round" fill="#061B16" />
+
+  <!-- Mechanical Tumbler Dial Ring -->
+  <circle cx="32" cy="32" r="18" stroke="#00DDAA" stroke-width="1.5" stroke-dasharray="4 2" fill="#09251E" />
+
+  <!-- Notches -->
+  <line x1="32" y1="9" x2="32" y2="14" stroke="#00FFC3" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="32" y1="50" x2="32" y2="55" stroke="#00FFC3" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="13" y1="32" x2="18" y2="32" stroke="#00FFC3" stroke-width="2.5" stroke-linecap="round" />
+  <line x1="46" y1="32" x2="51" y2="32" stroke="#00FFC3" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- Core Shield -->
+  <path d="M32 18L43 23.5V34C43 40.5 38 45 32 47C26 45 21 40.5 21 34V23.5L32 18Z" fill="url(#center-glow)" stroke="#00FFC3" stroke-width="2" />
+
+  <!-- Central Keyhole Aperture -->
+  <circle cx="32" cy="29" r="3.5" fill="#020B09" stroke="#00FFC3" stroke-width="1.5" />
+  <polygon points="30.5,30 33.5,30 34.5,38 29.5,38" fill="#020B09" />
+</svg>

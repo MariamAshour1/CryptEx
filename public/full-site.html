@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020B09" />
+    <title>CryptEx — Full Website &amp; AES-CTR Nonce Reuse Attack Lab</title>
+    <link rel="icon" type="image/svg+xml" href="./cryptex-icon.svg" />
+    <style>
+      :root {
+        --ctxf-bg: #020b09;
+        --ctxf-bar: rgba(6, 27, 22, 0.96);
+        --ctxf-border: #126b55;
+        --ctxf-neon: #00ffc3;
+        --ctxf-accent: #00ddaa;
+        --ctxf-danger: #ff4d67;
+        --ctxf-text: #f0fff9;
+        --ctxf-text2: #a3c9ba;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: var(--ctxf-bg);
+        color: var(--ctxf-text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        overflow: hidden;
+      }
+      .ctxf-shell {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+      .ctxf-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.55rem 1rem;
+        background: var(--ctxf-bar);
+        border-bottom: 1px solid var(--ctxf-border);
+        z-index: 10;
+      }
+      .ctxf-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-weight: 800;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+      }
+      .ctxf-brand span { color: var(--ctxf-neon); }
+      .ctxf-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .ctxf-tab {
+        border: 1px solid var(--ctxf-border);
+        background: rgba(2, 11, 9, 0.75);
+        color: var(--ctxf-text2);
+        padding: 0.42rem 0.95rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .ctxf-tab:hover {
+        color: var(--ctxf-neon);
+        border-color: var(--ctxf-neon);
+      }
+      .ctxf-tab.is-active {
+        background: linear-gradient(135deg, var(--ctxf-accent), var(--ctxf-neon));
+        color: #020b09;
+        border-color: transparent;
+        font-weight: 700;
+      }
+      .ctxf-tab-attack.is-active {
+        background: linear-gradient(135deg, #ff4d67, #f59e0b);
+        color: #020b09;
+      }
+      .ctxf-frame-wrap {
+        flex: 1;
+        position: relative;
+        min-height: 0;
+      }
+      .ctxf-frame {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+        background: var(--ctxf-bg);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ctxf-shell">
+      <header class="ctxf-bar">
+        <div class="ctxf-brand">
+          🛡️ Crypt<span>Ex</span> Suite
+        </div>
+        <nav class="ctxf-tabs" aria-label="Workspace switcher">
+          <button type="button" class="ctxf-tab is-active" id="ctxfTabMain" data-src="./">
+            CryptEx Main Website
+          </button>
+          <button type="button" class="ctxf-tab ctxf-tab-attack" id="ctxfTabSim" data-src="./aes-ctr-nonce-reuse.html">
+            AES-CTR Nonce Reuse Attack Simulation
+          </button>
+        </nav>
+      </header>
+      <div class="ctxf-frame-wrap">
+        <iframe
+          id="ctxfViewport"
+          class="ctxf-frame"
+          src="./"
+          title="CryptEx Application Viewport"
+        ></iframe>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const frame = document.getElementById('ctxfViewport');
+        const tabs = Array.from(document.querySelectorAll('.ctxf-tab'));
+        tabs.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-src');
+            if (!target) return;
+            tabs.forEach((t) => t.classList.toggle('is-active', t === btn));
+            frame.src = target;
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
